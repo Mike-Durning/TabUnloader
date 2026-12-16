@@ -1,12 +1,12 @@
-# Tab Unloader 0.4.0
+# Tab Unloader 0.4.1
 
 Firefox desktop 140+ • Rust/Wasm policy • TypeScript with Oxc • No Node or npm
 
 ## Install once in Firefox Nightly
 
-[Latest GitHub release](https://github.com/Mike-Durning/TabUnloader/releases/latest) · [Release notes](releases/v0.4.0.md)
+[Latest GitHub release](https://github.com/Mike-Durning/TabUnloader/releases/latest) · [Release notes](releases/v0.4.1.md)
 
-For a Nightly profile that permits unsigned extensions, save any drafts and install the versioned XPI from Manage Extensions → gear menu → Install Add-on From File. Leave automatic updates enabled. Install over the previous version to keep preferences. Older builds lack an update URL, so moving to 0.4.0 requires one manual installation. Temporary installations do not survive a restart. Standard Firefox requires a Mozilla signature. These releases are unsigned.
+For a Nightly profile that permits unsigned extensions, save any drafts and install the versioned XPI from Manage Extensions → gear menu → Install Add-on From File. Leave automatic updates enabled. Install over the previous version to keep preferences. Builds before 0.4.0 lack an update URL and require one manual upgrade. Temporary installations do not survive a restart. Standard Firefox requires a Mozilla signature. These releases are unsigned.
 
 Firefox periodically reads the latest GitHub release's updates.json, checks compatibility, and verifies the downloaded package using its SHA-256. This trusts the GitHub repository and its maintainers. The hash is not a publisher signature. The dashboard's **Check for Updates** reads the same feed on demand. Firefox owns installation. To ask Firefox to check immediately use Manage Extensions → gear menu → Check for Updates. Update requests contact GitHub and its asset delivery servers without sending tab or draft data.
 
@@ -26,7 +26,7 @@ The extension attempts one automatic restore on return to a reloaded tab at the 
 
 ## Optional Windows RAM measurement
 
-Version 0.4.0 omits the nativeMessaging permission, disabling measurement even with a saved preference. The sampling code and the optional helper remain available for future experiments. To re-enable them in a separate build, add nativeMessaging to manifest permissions and repackage. In that build measurement defaults to on for Windows unless you saved a different choice. Use Measure Firefox RAM on the dashboard to opt out. The one-second sample is an estimate and does not guarantee memory has settled. The helper reads the sum of private working sets for all firefox.exe processes, across profiles. It accepts only a fixed sample request. No URLs, titles or text are passed. A missing or incomplete sample yields no measurement. The before sample follows eligibility checks. The after sample is about one second after confirmed discard. Positive differences mean a drop, negative differences an increase. Session net is the signed sum of paired events, not current free memory. The table retains the latest 100 events.
+Version 0.4.1 omits the nativeMessaging permission, disabling measurement even with a saved preference. The sampling code and the optional helper remain available for future experiments. To re-enable them in a separate build, add nativeMessaging to manifest permissions and repackage. In that build measurement defaults to on for Windows unless you saved a different choice. Use Measure Firefox RAM on the dashboard to opt out. The one-second sample is an estimate and does not guarantee memory has settled. The helper reads the sum of private working sets for all firefox.exe processes, across profiles. It accepts only a fixed sample request. No URLs, titles or text are passed. A missing or incomplete sample yields no measurement. The before sample follows eligibility checks. The after sample is about one second after confirmed discard. Positive differences mean a drop, negative differences an increase. Session net is the signed sum of paired events, not current free memory. The table retains the latest 100 events.
 
 Build with cargo build --release -p tab-memory. Copy crates/memory/local.tab_unloader.example.json to crates/memory/local.tab_unloader.json and set its path to your own executable. Firefox discovers the helper using the default string value of HKCU\Software\Mozilla\NativeMessagingHosts\local.tab_unloader pointing at the absolute path of crates\memory\local.tab_unloader.json. The dashboard switch checks availability. Registration is optional and separate from installation.
 

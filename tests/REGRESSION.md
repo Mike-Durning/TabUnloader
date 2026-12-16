@@ -6,6 +6,9 @@ Use a disposable Firefox profile with the release XPI, a one-minute default and 
 | --- | --- |
 | en.wikipedia.org/wiki/List_of_stock_characters with default appearance controls | Unloads without reporting edits |
 | developers.openai.com/plugins/build/extensions with theme preselected | Unloads without reporting edits |
+| Reddit thread with a populated hidden g-recaptcha-response textarea and cleared reddit-search-large search | Unloads without saving the challenge or reporting edits |
+| Enter an unsent rich text comment on the same thread | Remains loaded even with a hidden challenge response |
+| Populate a different hidden textarea or a visible challenge textarea | Normal draft protection still applies |
 | TV Tropes with empty child frames | Inspected frames permit unloading |
 | Pause a YouTube watch page and seek to the midpoint | Unloads and returns to that position without starting playback |
 | Leave a watch page without player metadata | Missing metadata by itself does not block unloading |

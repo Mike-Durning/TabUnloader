@@ -2,5 +2,6 @@ Inherits ../AGENTS.md. Firefox event listeners register at script load. Keep dra
 Keep parked tabs out of the shared alarm. Wake them on explicit protection changes. Never emit playback progress continuously or restore across video IDs.
 The manifest nativeMessaging permission gates RAM measurement and its dashboard controls. Keep the normal build free of this permission.
 Keep frame coverage and appearance-control detection aligned with tests/REGRESSION.md. Missing player metadata is independent of active playback.
+Keep Reddit exceptions limited to identified thread controls. Report only control categories in dashboard reasons.
 Load timestamp.ts before activity.ts in both content-script injection paths and before background.ts. Keep URL replacement scoped to matching restored videos.
 The dashboard only reads update metadata on explicit clicks. Firefox handles package downloads and installation using the manifest URL. Do not add an onUpdateAvailable handler that postpones native installation.

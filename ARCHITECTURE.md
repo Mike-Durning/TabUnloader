@@ -8,6 +8,8 @@ The manifest gates RAM sampling. Without nativeMessaging, settings force measure
 The Cargo build compiles policy and transpiles TypeScript, then packages a fixed asset list. Only the smoke target includes fixture automation.
 YouTube restoration seeks after player startup. The frame and background share a URL formatter to validate timestamp-only draft URL transitions. The page updates the existing history entry and briefly checks for delayed startup seeks. User interaction stops those checks.
 
+Frame inspection distinguishes site controls from drafts. On Reddit threads it filters hidden challenge responses and empty site search controls locally. Dashboard reasons identify control categories without copying field identifiers or contents.
+
 ## Updates
 
 Firefox owns the installed update URL, package integrity checks and automatic upgrades. The dashboard uses a separate read-only GitHub metadata check with a bounded request. No page state enters the request. The release task takes version and compatibility from the manifest, hashes the XPI with SHA-256 and emits a single-entry feed. Only explicit publication from clean main creates a GitHub release containing both assets. The latest release URL is a compatibility contract across versions.
