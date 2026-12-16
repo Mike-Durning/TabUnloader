@@ -5,6 +5,12 @@ void (async()=>{
  const tabs=await browser.tabs.query({});
  if(tabs.filter(t=>t.url?.startsWith("http://127.0.0.1:18362/")).length!==4)return;
  const status=[];
+ const id=browser.runtime.id;
+ const item=(v:string)=>({version:v,update_link:"https://github.com/Mike-Durning/TabUnloader/releases/download/v"+v+"/TabUnloader-"+v+".xpi",update_hash:"sha256:"+"a".repeat(64)});
+ const feed={addons:{[id]:{updates:[item("0.10.0"),item("0.9.9")]}}};
+ let bad=false;
+ try{latestRelease({},id)}catch{bad=true}
+ status.push("updates="+(bad && latestRelease(feed,id).version==="0.10.0" && compareVersion("0.4.0","0.4.0")===0));
  status.push("rows="+by("tabs").childElementCount);
  if(!protect.checked)protect.click();
  await pause();

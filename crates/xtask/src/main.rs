@@ -1,3 +1,4 @@
+mod release;
 use oxc::{
     allocator::Allocator,
     codegen::Codegen,
@@ -13,11 +14,13 @@ use std::{
     process::Command,
 };
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
-const FILES: [&str; 13] = [
+const FILES: [&str; 15] = [
+    "timestamp.js",
     "rules.js",
     "menus.js",
     "recovery.js",
     "dashboard.js",
+    "updates.js",
     "dashboard.html",
     "style.css",
     "settings.js",
@@ -28,7 +31,6 @@ const FILES: [&str; 13] = [
     "popup.html",
     "popup.js",
 ];
-const PACKAGE: &str = "dist/TabUnloader-0.3.0.xpi";
 fn compile(name: &str, smoke: bool, dir: &str) {
     let input = format!("extension/{name}.ts");
     let path = Path::new(&input);
@@ -62,17 +64,19 @@ fn main() -> std::io::Result<()> {
     let task = env::args().nth(1).unwrap_or("build".into());
     assert!(matches!(
         task.as_str(),
-        "build" | "package" | "verify" | "smoke"
+        "build" | "package" | "verify" | "smoke" | "publish"
     ));
     let dir = if task == "smoke" {
         ".local/smoke"
     } else {
         "dist/unpacked"
     };
+    let version = release::version()?;
+    let package = format!("dist/TabUnloader-{version}.xpi");
     let xpi = if task == "smoke" {
         ".local/test-only.xpi"
     } else {
-        PACKAGE
+        &package
     };
     if task != "verify" {
         assert!(Command::new(env!("CARGO"))
@@ -96,6 +100,7 @@ fn main() -> std::io::Result<()> {
             fs::copy(format!("extension/{name}"), format!("{dir}/{name}"))?;
         }
         for name in [
+            "timestamp",
             "background",
             "activity",
             "popup",
@@ -103,6 +108,7 @@ fn main() -> std::io::Result<()> {
             "recovery",
             "menus",
             "dashboard",
+            "updates",
             "settings",
         ] {
             compile(name, task == "smoke", dir);
@@ -126,6 +132,12 @@ fn main() -> std::io::Result<()> {
         let mut buf = vec![];
         zip.by_name(file)?.read_to_end(&mut buf)?;
         assert_eq!(buf, fs::read(format!("{dir}/{file}"))?);
+    }
+    if task != "smoke" {
+        release::feed(&version, xpi, task == "verify")?;
+        if task == "publish" {
+            release::publish(&version, xpi)?;
+        }
     }
     println!("Verified {} bytes", fs::metadata(xpi)?.len());
     Ok(())

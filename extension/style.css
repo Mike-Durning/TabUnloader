@@ -20,3 +20,15 @@ th{color:#afc5d0;font-weight:500;background:#192c39}td:last-child,th:last-child{
 #notice:not(:empty){margin:10px 0;color:var(--mint)}.dashboard #notice:not(:empty){position:fixed;bottom:8px;left:3%;background:#203846;padding:9px 16px;border-radius:7px}
 #notice:empty{display:none}textarea{min-height:90px}summary{cursor:pointer}
 @media(max-width:800px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}header{flex-wrap:wrap}}
+.no-memory .metrics{grid-template-columns:repeat(3,1fr)}
+.no-memory :is(.metrics section:last-child,label:has(#measure),#hostStatus,#coverage+p),
+.no-memory .scroll:has(#tabs) tr>:nth-child(5),
+.no-memory .scroll:has(#events) tr>:nth-child(n+3){display:none}
+@media(max-width:520px){.no-memory .metrics{grid-template-columns:1fr}}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+#installed-version{color:#b3c9d5;letter-spacing:normal}
+#check-update{background:transparent;border-color:#4b6676;color:var(--mint)}
+#check-update:hover{background:#203846}
+.update-result{color:#bcd1db;text-align:right}
+.update-result:has(#update-status:not(:empty)){margin-bottom:16px}
+.update-result a{color:var(--mint)}

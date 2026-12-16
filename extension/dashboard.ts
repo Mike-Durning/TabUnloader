@@ -16,7 +16,10 @@ by("editor").onsubmit=async event=>{
  await setRule(host,custom.disabled?Number(mode.value):custom.valueAsNumber);
  hostBox.value="";notice("Updated "+host);
 };
+document.body.classList.toggle("no-memory",!ramAvailable);
+meter.disabled=!ramAvailable;
 meter.onchange=async()=>{
+ if(!ramAvailable)return;
  if(meter.checked){
    const n=await browser.runtime.sendNativeMessage("local.tab_unloader","sample").catch(()=>null);
    if(!Number.isSafeInteger(n)||n<=0){
@@ -43,14 +46,14 @@ async function render(){
  const [config,tabs,data]=await Promise.all([settings(),browser.tabs.query({}),browser.storage.session.get(["clocks","total","events"])]);
  if(current!==revision)return;
  meter.checked=config.measure;
- by("hostStatus").textContent=config.measure?"Uses the Windows helper. Missing measurements appear as —.":"Optional. Requires the local Windows helper.";
+ by("hostStatus").textContent=config.measure?"Firefox-wide estimate about 1 second after unloading. Missing samples or an unavailable Windows helper appear as —.":"Optional. Requires the local Windows helper.";
  const {events=[],total={count:0,measured:0,bytes:0},clocks={}}=data;
  const all=tabs.filter((t:any)=>!t.incognito);
  by("open").textContent=String(all.length);
  by("asleep").textContent=String(all.filter((t:any)=>t.discarded).length);
  by("count").textContent=String(total.count);
  by("delta").textContent=total.measured?mib(total.bytes):"—";
- by("coverage").textContent=total.measured+" of "+total.count+" automatic unloads measured. Showing the latest 100 events at most.";
+ by("coverage").textContent=!ramAvailable?"Latest 100 automatic unloads this session.":total.measured+" of "+total.count+" automatic unloads measured. Showing the latest 100 events at most.";
  for(const name of ["tabs","events","rules"])by(name).replaceChildren();
  for(const [host,value] of Object.entries(config.sites)){
    const line=document.createElement("div");line.className="rule";

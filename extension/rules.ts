@@ -2,8 +2,13 @@ type Settings={minutes:number,protect:boolean,sites:Record<string,number>,measur
 function hostname(url:string):string{
  try{const u=new URL(url); return /^https?:$/.test(u.protocol)?u.hostname:""}catch{return ""}
 }
+// Build-time capability switch. Keep saved preferences intact for later trials.
+const ramAvailable=browser.runtime.getManifest().permissions.includes("nativeMessaging");
 async function settings():Promise<Settings>{
- return browser.storage.local.get({minutes:5,protect:false,sites:{},measure:false});
+ const config=await browser.storage.local.get({minutes:1,protect:false,sites:{},measure:null});
+ if(!ramAvailable)config.measure=false;
+ else if(config.measure===null)config.measure=(await browser.runtime.getPlatformInfo()).os==="win";
+ return config;
 }
 function rule(config:Settings,host:string){
  return Object.hasOwn(config.sites,host)?config.sites[host]:0;

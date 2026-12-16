@@ -4,12 +4,22 @@
  if (scope.__tabUnloader) return;
  scope.__tabUnloader = true;
  type Field = HTMLInputElement | HTMLTextAreaElement;
+ const sawInitialLoad = document.readyState==="loading";
  const edited = new Set<Element>();
  const nonce = crypto.getRandomValues(new Uint32Array(4)).join("-");
  let revision = 0;
  let uncertain = false;
+ // Late injection sees preferences already applied without an observed edit.
+ const isAppearance=(el:HTMLInputElement)=>el.type==="radio" && (
+   (el.name.startsWith("skin-client-pref-") && /(^|\.)wikipedia\.org$/.test(location.hostname)) ||
+   (el.name==="site-theme-preference" && ["developers.openai.com","learn.chatgpt.com"].includes(location.hostname))
+ );
  const note = (event: Event) => {
    const el = event.composedPath()[0];
+   const preference=el instanceof HTMLInputElement && isAppearance(el);
+   // Sites dispatch synthetic changes to initialize appearance and player controls.
+   if(!event.isTrusted && el instanceof HTMLInputElement && (sawInitialLoad || preference) &&
+      ["radio","checkbox","range","color"].includes(el.type))return;
    if (!(el instanceof Element)) { uncertain = true; return; }
    if(edited.size>=32 && !edited.has(el)){uncertain=true;return;}
    edited.add(el);
@@ -32,29 +42,34 @@
  function inspect() {
    const position=scope.__tabPosition?.() ?? null;
    const base = {nonce,revision,url:location.href,position};
-   if(position===false)return {...base,blocked:true};
-   if (uncertain || document.readyState!=="complete" || document.pictureInPictureElement ||
-       [...document.querySelectorAll<HTMLMediaElement>("video,audio")].some(m=>!m.paused&&!m.ended))
-     return {...base,blocked:true};
+   const block=(why:string)=>({...base,blocked:true,why});
+   if (uncertain)return block("Unverified form edits");
+   if (document.readyState!=="complete")return block("Page still loading");
+   if (document.pictureInPictureElement)return block("Picture-in-picture");
+   const playing=[...document.querySelectorAll<HTMLMediaElement>("video,audio")]
+     .find(m=>!m.paused&&!m.ended&&m.readyState>=1);
+   if(playing)return block(playing.tagName==="VIDEO"?"Video playing":"Audio playing");
+   if(typeof position==="string")return block(position);
    const all = fields();
    const changes = new Set(edited);
    for (const el of all) {
-     if (el instanceof HTMLInputElement && ["hidden","submit","reset","image","button"].includes(el.type)) continue;
+     if (el instanceof HTMLInputElement && ["hidden","submit","reset","image","button","range","color"].includes(el.type)) continue;
      if (el instanceof HTMLInputElement && ["checkbox","radio"].includes(el.type)) {
-       if (el.checked!==el.defaultChecked) changes.add(el);
+       // During late injection preserve potential edits made before our listeners.
+       if (!sawInitialLoad && !isAppearance(el) && el.checked!==el.defaultChecked) changes.add(el);
      } else if (el.value!==el.defaultValue) changes.add(el);
    }
    if (!changes.size) return base;
    if (window!==top || changes.size>32 || document.querySelector('input[type=password],input[autocomplete^="cc-"]'))
-     return {...base,blocked:true};
+     return block(window!==top?"Edited embedded form":"Protected form");
    const draft = [];
    let size=0;
    for (const item of changes) {
      const el = item as Field;
      if (!eligible(el) || !(el.name || el.id) || !all.includes(el) || el.defaultValue!=="" ||
-         all.filter(f=>key(f)===key(el)).length!==1) return {...base,blocked:true};
+         all.filter(f=>key(f)===key(el)).length!==1) return block("Unsupported field edit");
      size+=el.value.length;
-     if(size>32768 || /(?:\d[ -]?){13,19}|\b\d{3}-\d{2}-\d{4}\b/.test(el.value)) return {...base,blocked:true};
+     if(size>32768 || /(?:\d[ -]?){13,19}|\b\d{3}-\d{2}-\d{4}\b/.test(el.value)) return block("Sensitive or large draft");
      if(el.value) draft.push({key:key(el),value:el.value});
    }
    return draft.length ? {...base,draft} : base;
@@ -92,6 +107,7 @@
  scope.__tabMedia=true;
  const send=(kind:string,extra={})=>browser.runtime.sendMessage({kind,...extra}).catch(()=>undefined);
  const wake=()=>{if(document.hidden)void send("protectionChanged");};
+ if(window!==top)window.addEventListener("load",wake,{once:true});
  for(const event of ["pause","ended","emptied","leavepictureinpicture","seeked","loadedmetadata","reset","submit","change"])
    document.addEventListener(event,wake,true);
  if(window!==top || !["www.youtube.com","youtube.com","m.youtube.com"].includes(location.hostname)) return;
@@ -103,22 +119,60 @@
  scope.__tabPosition=()=>{
    const video=id(), v=main();
    if(!video)return null;
-   if(!v || ad() || live() || v.seeking || v.readyState<1 || !Number.isFinite(v.currentTime) || !Number.isFinite(v.duration))return false;
-   if(!v.paused && !v.ended)return false;
+   if(ad())return "YouTube ad";
+   if(live())return "YouTube live stream";
+   // A missing player or unknown duration is not playback. Keep a known seek target.
+   if(!v || !Number.isFinite(v.currentTime) || (v.readyState===0 && v.currentTime===0))return null;
+   if(!v.paused && !v.ended && v.readyState>=1)return "Video playing";
    return {video,seconds:v.currentTime,finished:v.ended};
  };
  let saved:{video:string,seconds:number}|undefined;
+ let settle:number|undefined;
  function resume(){
    const v=main();
    if(!saved || !v || ad() || live() || saved.video!==id() ||
       v.readyState<1 || !Number.isFinite(v.duration) || saved.seconds>=v.duration)return;
+   if(document.readyState!=="complete" || settle!==undefined)return;
+   // YouTube applies its own URL seek after metadata. Let the first seek settle.
+   settle=window.setTimeout(applyPosition,400);
+ }
+ function applyPosition(){
+   settle=undefined;
+   const v=main();
+   if(!saved || !v || ad() || live() || saved.video!==id() || v.readyState<1 ||
+      !Number.isFinite(v.duration) || saved.seconds>=v.duration)return;
    // Never restart playback or unpause the player here.
    const target=saved;
-   saved=undefined;
+   const before=location.href;
+   const after=watchTimestamp(before,target.video,target.seconds);
    v.currentTime=target.seconds;
+   saved=undefined;
+   if(before!==after && location.href===before){
+     try{
+       history.replaceState(history.state,"",after);
+       if(location.href===after)void send("timestampChanged",{video:target.video,before,after});
+     }catch{console.warn("Tab Unloader could not update the video URL.")}
+   }
+   // A delayed initial seek can override the first assignment, particularly at zero.
+   // Stop on interaction or playback. Never follow a user into another video.
+   const guard=new AbortController();
+   const stop=()=>guard.abort();
+   for(const event of ["pointerdown","keydown","wheel","touchstart"])
+     window.addEventListener(event,stop,{capture:true,signal:guard.signal});
+   v.addEventListener("play",stop,{signal:guard.signal});
+   const verify=()=>{
+     if(guard.signal.aborted||id()!==target.video||main()!==v||ad()||live()||!v.paused)return;
+     if(Math.abs(v.currentTime-target.seconds)>0.75)v.currentTime=target.seconds;
+     if(location.href===before && after!==before){
+       try{history.replaceState(history.state,"",after)}catch{/* keep the player position */}
+     }
+   };
+   window.setTimeout(verify,650);
+   window.setTimeout(()=>{verify();stop()},2000);
    void send("positionApplied",{video:target.video});
  }
- for(const event of ["loadedmetadata","canplay","playing","yt-navigate-finish"])
+ window.addEventListener("load",resume,{once:true});
+ for(const event of ["loadedmetadata","canplay","playing","seeked","yt-navigate-finish"])
    document.addEventListener(event,resume,true);
  const video=id();
  if(video)void send("positionRequest",{video}).then(position=>{

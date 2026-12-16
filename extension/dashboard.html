@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tab Unloader</title><link rel="stylesheet" href="style.css"><body class="dashboard"><main>
-<header><div><small>TAB UNLOADER</small><h1>Tab activity</h1></div><button id="refresh">Refresh</button></header>
+<header><div><small>TAB UNLOADER <span id="installed-version"></span></small><h1>Tab activity</h1></div><div class="actions"><button id="check-update">Check for Updates</button><button id="refresh">Refresh</button></div></header>
+<div class="update-result"><span id="update-status" role="status" aria-live="polite"></span> <a id="latest-release" target="_blank" rel="noopener noreferrer" hidden>View release ↗</a></div>
 <div class="metrics"><section>Open tabs<strong id="open">—</strong></section><section>Unloaded now<strong id="asleep">—</strong></section><section>Session unloads<strong id="count">—</strong></section><section>Net RAM drop<strong id="delta">—</strong></section></div>
-<div class="grid"><section><h2>Defaults</h2><section class="controls"><label>Default idle time <span><input id="minutes" type="number" min="1" max="1440" required value="5"> min</span></label>
+<div class="grid"><section><h2>Defaults</h2><section class="controls"><label>Default idle time <span><input id="minutes" type="number" min="1" max="1440" required value="1"> min</span></label>
 <label>Protect pinned tabs <input id="protect" type="checkbox" role="switch"></label></section>
 <label>Measure Firefox RAM <input type="checkbox" role="switch" id="measure"></label>
 <p id="hostStatus"></p></section>
@@ -15,4 +16,4 @@
 <h2>Recent unloads</h2><p id="coverage"></p>
 <p>Each row measures all Firefox processes just before and about one second after an automatic unload. Positive values indicate a drop. Other activity can affect the result. The net figure sums measured changes this session.</p>
 <div class="scroll"><table><thead><tr><th>Site</th><th>Time</th><th>Before</th><th>After</th><th>Drop</th></tr></thead><tbody id="events"></tbody></table></div>
-</main><p id="notice" role="status"></p><script src="rules.js"></script><script src="settings.js"></script><script src="dashboard.js"></script></body></html>
+</main><p id="notice" role="status"></p><script src="rules.js"></script><script src="settings.js"></script><script src="updates.js"></script><script src="dashboard.js"></script></body></html>

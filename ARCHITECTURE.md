@@ -3,6 +3,11 @@ The Rust policy owns deadlines, timer precedence and the save/discard decision. 
 
 Settings are in storage.local. The popup, dashboard and menu use the shared settings contract. The background owns session clocks and observations. Frames track edit identities and revisions locally. Inspection occurs at eligibility time. A snapshot must be read back and the page rechecked before discard. The session backup is tied to the tab, URL and original document nonce. On returning to a newly loaded document, recovery checks targets before applying text. A failed restore retains a copy for manual review. The popup can explicitly forget it. Closing the tab clears its draft.
 
-The optional Windows process receives only a sample request and reports aggregate private working set bytes. No page identifiers leave Firefox. Recent rows are capped at 100. Session totals include all paired samples, with negative changes retained. An unavailable sample is never counted as zero.
+The manifest gates RAM sampling. Without nativeMessaging, settings force measurement off, controls are hidden and unloads skip the sample delay. The optional Windows process receives only a sample request and reports aggregate private working set bytes. No page identifiers leave Firefox. Recent rows are capped at 100. Session totals include all paired samples, with negative changes retained. An unavailable sample is never counted as zero.
 
 The Cargo build compiles policy and transpiles TypeScript, then packages a fixed asset list. Only the smoke target includes fixture automation.
+YouTube restoration seeks after player startup. The frame and background share a URL formatter to validate timestamp-only draft URL transitions. The page updates the existing history entry and briefly checks for delayed startup seeks. User interaction stops those checks.
+
+## Updates
+
+Firefox owns the installed update URL, package integrity checks and automatic upgrades. The dashboard uses a separate read-only GitHub metadata check with a bounded request. No page state enters the request. The release task takes version and compatibility from the manifest, hashes the XPI with SHA-256 and emits a single-entry feed. Only explicit publication from clean main creates a GitHub release containing both assets. The latest release URL is a compatibility contract across versions.

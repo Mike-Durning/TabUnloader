@@ -1003,6 +1003,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha2"
+version = "0.10.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
+
+[[package]]
 name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1089,7 +1100,7 @@ dependencies = [
 
 [[package]]
 name = "tab-policy"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "textwrap"
@@ -1216,6 +1227,8 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "oxc",
+ "serde_json",
+ "sha2",
  "zip",
 ]
 

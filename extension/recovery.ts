@@ -1,5 +1,5 @@
 async function sample(enabled:boolean):Promise<number|null>{
- if(!enabled)return null;
+ if(!ramAvailable||!enabled)return null;
  try{
    const n=await browser.runtime.sendNativeMessage("local.tab_unloader","sample");
    return Number.isSafeInteger(n)&&n>0?n:null;

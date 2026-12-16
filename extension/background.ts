@@ -5,14 +5,27 @@ const api=browser,store=api.storage.session,alarm="tab-unloader";
 let policy:Promise<Policy>;
 const age=(c:Clock)=>Math.min(2147483647,Math.max(0,Date.now()-c.since));
 const read=async(key:string)=>(await store.get(key))[key];
+class InspectionBlocked extends Error {}
 async function inspect(id:number) {
  const frames=await api.webNavigation.getAllFrames({tabId:id});
- if(!frames?.some((f:any)=>f.frameId===0))throw Error();
- return Promise.all(frames.map(async(f:any)=>{
-   const response=await api.tabs.sendMessage(id,{kind:"inspect"},{frameId:f.frameId});
-   if(!response?.nonce || response.blocked)throw Error();
+ if(!frames?.some((f:any)=>f.frameId===0))throw new InspectionBlocked("Page unavailable");
+ const results=await Promise.all(frames.map(async(f:any)=>{
+   const target={frameId:f.frameId};
+   const request=()=>api.tabs.sendMessage(id,{kind:"inspect"},target).catch(()=>null);
+   let response=await request();
+   // Empty child documents may not exist at document_start in Firefox.
+   if(!response?.nonce && f.frameId && /^about:(blank|srcdoc)/.test(f.url)){
+     await api.scripting.executeScript({target:{tabId:id,frameIds:[f.frameId]},files:["timestamp.js","activity.js"]}).catch(()=>{});
+     response=await request();
+   }
    return {frame:f.frameId,...response};
  }));
+ results.sort((a,b)=>a.frame-b.frame);
+ for(const item of results){
+   if(!item.nonce)throw new InspectionBlocked(item.frame?"Embedded frame unavailable":"Page script unavailable");
+   if(item.blocked)throw new InspectionBlocked(item.why||"Protected page");
+ }
+ return results;
 }
 
 async function attempt(id:number,c:Clock,p:Policy,config:Settings){
@@ -92,7 +105,7 @@ async function reconcile(reset:number[]=[],due=false,wake?:number){
    if(id===wake)c.waiting=false;
    next[id]=c;
    if((due||id===wake)&&wait===0){
-     try{c.why=await attempt(id,c,p,config)}catch{c.why="Media, edits or inaccessible frame"}
+     try{c.why=await attempt(id,c,p,config)}catch(error){c.why=error instanceof InspectionBlocked?error.message:"Unload check failed"}
      c.waiting=true;
    }
    if(wait>=0&&!c.waiting)deadline=Math.min(deadline,c.since+limit);
@@ -132,6 +145,15 @@ api.runtime.onMessage.addListener((msg:any,sender:any)=>{
  const key="position:"+id;
  if(msg.kind==="positionRequest")return read(key).then(async pos=>
    pos?.video===msg.video ? {...pos,seconds:(await policy).resume_at(pos.seconds,Number(pos.finished))}:undefined);
+ if(msg.kind==="timestampChanged")enqueue(async()=>{
+   const pos=await read(key),draftKey="draft:"+id,draft=await read(draftKey);
+   if(!draft||draft.url!==msg.before||!draft.pending||pos?.video!==msg.video)return;
+   const seconds=(await policy).resume_at(pos.seconds,+pos.finished);
+   if(watchTimestamp(msg.before,msg.video,seconds)!==msg.after)return;
+   if((await api.tabs.get(id)).url!==msg.after)return;
+   await store.set({[draftKey]:{...draft,url:msg.after}});
+   await recover(id);
+ });
  if(msg.kind==="positionApplied")enqueue(async()=>{
    if((await read(key))?.video===msg.video)await store.remove(key);
  });

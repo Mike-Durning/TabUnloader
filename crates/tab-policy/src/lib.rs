@@ -13,7 +13,7 @@ pub extern "C" fn timeout(default: u32, site: i32, pinned: u32, protect: u32) ->
     let minutes = match site {
         1..=1440 => site,
         _ if (1..=1440).contains(&default) => default as i32,
-        _ => 5,
+        _ => 1,
     };
     minutes * 60_000
 }
@@ -85,7 +85,8 @@ mod tests {
     #[test]
     fn defaults() {
         assert_eq!(timeout(5, 0, 1, 0), 300000);
-        assert_eq!(timeout(0, 0, 0, 0), 300000)
+        assert_eq!(timeout(1, 0, 0, 0), 60_000);
+        assert_eq!(timeout(0, 0, 0, 0), 60_000)
     }
     #[test]
     fn rules() {
