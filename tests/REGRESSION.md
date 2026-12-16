@@ -1,4 +1,4 @@
-# Browser regressions for 0.3.3
+# Browser regressions
 
 Use a disposable Firefox profile with the release XPI, a one-minute default and pinned protection off. Allow a full minute after each tab is both loaded and in the background. Leave the dashboard selected. Check both pages opened before installation and fresh navigations.
 
@@ -8,7 +8,13 @@ Use a disposable Firefox profile with the release XPI, a one-minute default and 
 | developers.openai.com/plugins/build/extensions with theme preselected | Unloads without reporting edits |
 | Reddit thread with a populated hidden g-recaptcha-response textarea and cleared reddit-search-large search | Unloads without saving the challenge or reporting edits |
 | Enter an unsent rich text comment on the same thread | Remains loaded even with a hidden challenge response |
-| Populate a different hidden textarea or a visible challenge textarea | Normal draft protection still applies |
+| Reddit thread with a script-populated g-recaptcha-response without an ID or with a layout box | Unloads without saving the token, including after a synthetic change |
+| Dispatch input on an empty hidden Reddit textarea with an empty default | No edit reported |
+| Type in a visible textarea and then hide it | Hidden textarea changed, stays loaded |
+| Type into a challenge textarea in a fixture and hide it | Trusted edit keeps the tab loaded |
+| On a non-Reddit page script-fill hidden and read-only textareas, trigger input on a blank search box and set a CAPTCHA response | Unloads without saving those controls |
+| Switch off in the popup with pending timers, restart and check the dashboard | Disabled across windows, no scheduled checks, saved drafts still available |
+| Switch on in the dashboard | Popup reflects enabled and timers start from zero |
 | TV Tropes with empty child frames | Inspected frames permit unloading |
 | Pause a YouTube watch page and seek to the midpoint | Unloads and returns to that position without starting playback |
 | Leave a watch page without player metadata | Missing metadata by itself does not block unloading |

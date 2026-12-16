@@ -1,4 +1,15 @@
 const by=(id:string)=>document.getElementById(id)!;
+const enabled=by("enabled") as HTMLInputElement;
+enabled.onchange=async()=>{
+ const value=enabled.checked;
+ enabled.disabled=true;
+ try{
+   await browser.storage.local.set({enabled:value});
+   notice(value?"Automatic unloading enabled. Timers restarted.":"Automatic unloading disabled for all windows.");
+ }catch{
+   notice("Could not save automatic unloading.");
+ }finally{await sync()}
+};
 const minutes=by("minutes") as HTMLInputElement;
 const protect=by("protect") as HTMLInputElement;
 let clearNotice:number;
@@ -7,6 +18,9 @@ async function sync(){
  const c=await settings();
  if(document.activeElement!==minutes)minutes.value=String(c.minutes);
  protect.checked=c.protect;
+ enabled.checked=c.enabled;
+ enabled.disabled=false;
+ enabled.dispatchEvent(new Event("synced"));
 }
 void sync();
 browser.storage.local.onChanged.addListener(sync);

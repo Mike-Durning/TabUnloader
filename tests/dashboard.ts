@@ -12,6 +12,16 @@ void (async()=>{
  try{latestRelease({},id)}catch{bad=true}
  status.push("updates="+(bad && latestRelease(feed,id).version==="0.10.0" && compareVersion("0.4.0","0.4.0")===0));
  status.push("rows="+by("tabs").childElementCount);
+ enabled.click();
+ await pause();
+ const off=!(await settings()).enabled && !(await browser.alarms.get("tab-unloader")) &&
+   !(await browser.storage.session.get("clocks")).clocks;
+ const restart=Date.now();
+ enabled.click();
+ await pause();
+ const clocks=(await browser.storage.session.get("clocks")).clocks||{};
+ status.push("switch="+(off && (await settings()).enabled && !!await browser.alarms.get("tab-unloader") &&
+   Object.values(clocks).length>0 && Object.values(clocks).every((c:any)=>c.since>=restart)));
  if(!protect.checked)protect.click();
  await pause();
  status.push("pin="+(await settings()).protect);

@@ -10,8 +10,8 @@
  const key="draft:"+id;
  const data=(await browser.storage.session.get(key))[key];
  const state=document.querySelector("#state")!;
- const update=()=>state.textContent=tab.pinned&&protect.checked?"Pinned tab protected.":"Selected tabs stay loaded.";
- if(!data){update();protect.addEventListener("change",update)}
+ const update=()=>state.textContent=!enabled.checked?"Automatic unloading is off in all windows.":tab.pinned&&protect.checked?"Pinned tab protected.":"Selected tabs stay loaded.";
+ if(!data){update();enabled.addEventListener("synced",update)}
  if(!data)return;
  state.textContent="A saved draft is available. Restore it only on the original page.";
  document.querySelector<HTMLElement>("#actions")!.hidden=false;

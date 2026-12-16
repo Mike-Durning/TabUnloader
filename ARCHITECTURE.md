@@ -8,7 +8,9 @@ The manifest gates RAM sampling. Without nativeMessaging, settings force measure
 The Cargo build compiles policy and transpiles TypeScript, then packages a fixed asset list. Only the smoke target includes fixture automation.
 YouTube restoration seeks after player startup. The frame and background share a URL formatter to validate timestamp-only draft URL transitions. The page updates the existing history entry and briefly checks for delayed startup seeks. User interaction stops those checks.
 
-Frame inspection distinguishes site controls from drafts. On Reddit threads it filters hidden challenge responses and empty site search controls locally. Dashboard reasons identify control categories without copying field identifiers or contents.
+Frame inspection distinguishes site controls from drafts. Across sites it filters unchanged empty text fields and site-managed hidden, disabled, read-only and challenge controls. A frame-local weak set preserves nonempty edits observed through trusted input even when a field later becomes hidden. Dashboard reasons identify control categories without copying field identifiers or contents.
+
+The shared enabled setting defaults to true. The background invalidates in-flight inspections on switch changes, clears clocks and the scheduler alarm while disabled, and starts fresh timers when enabled. Recovery of prior drafts and playback positions remains independent.
 
 ## Updates
 

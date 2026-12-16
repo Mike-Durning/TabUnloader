@@ -1,11 +1,11 @@
-type Settings={minutes:number,protect:boolean,sites:Record<string,number>,measure:boolean};
+type Settings={enabled:boolean,minutes:number,protect:boolean,sites:Record<string,number>,measure:boolean};
 function hostname(url:string):string{
  try{const u=new URL(url); return /^https?:$/.test(u.protocol)?u.hostname:""}catch{return ""}
 }
 // Build-time capability switch. Keep saved preferences intact for later trials.
 const ramAvailable=browser.runtime.getManifest().permissions.includes("nativeMessaging");
 async function settings():Promise<Settings>{
- const config=await browser.storage.local.get({minutes:1,protect:false,sites:{},measure:null});
+ const config=await browser.storage.local.get({enabled:true,minutes:1,protect:false,sites:{},measure:null});
  if(!ramAvailable)config.measure=false;
  else if(config.measure===null)config.measure=(await browser.runtime.getPlatformInfo()).os==="win";
  return config;
@@ -27,6 +27,7 @@ function openDashboard(host=""){
 }
 function reason(t:any,c:Settings):string{
  if(t.discarded)return "Unloaded";
+ if(!c.enabled)return "Disabled";
  if(t.active)return "Selected";
  if(t.incognito||!hostname(t.url))return "Restricted";
  if(t.pinned&&c.protect)return "Pinned";

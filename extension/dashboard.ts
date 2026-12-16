@@ -65,7 +65,7 @@ async function render(){
    const h=hostname(t.url),title="W"+t.windowId+" · "+(t.pinned?"Pinned · ":"")+(t.title||h||"Untitled");
    if(!(title+" "+h).toLowerCase().includes(field("filter").value.toLowerCase()))continue;
    const c=clocks[t.id],r=rule(config,h);
-   const next=c&&!t.active&&!t.discarded?c.waiting?"Awaiting event":new Date(c.since+c.limit).toLocaleTimeString():"—";
+   const next=config.enabled&&c&&!t.active&&!t.discarded?c.waiting?"Awaiting event":new Date(c.since+c.limit).toLocaleTimeString():"—";
    row("tabs",[title,reason(t,config)||c?.why||"Idle",h?(r?ruleName(r):config.minutes+" min"):"—",next,drop(events.find((e:any)=>e.id===t.id&&e.host===h))]);
  }
  for(const e of events)row("events",[e.host,new Date(e.time).toLocaleTimeString(),mib(e.before),mib(e.after),drop(e)]);

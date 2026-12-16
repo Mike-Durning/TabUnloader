@@ -9,14 +9,16 @@
  const nonce = crypto.getRandomValues(new Uint32Array(4)).join("-");
  let revision = 0;
  let uncertain = false;
- const reddit=/(^|\.)reddit\.com$/.test(location.hostname);
- const redditThread=()=>reddit && /\/comments\//.test(location.pathname);
- // Reddit injects a hidden challenge response alongside the comment UI.
- const challenge=(el:Element)=>el instanceof HTMLTextAreaElement && redditThread() &&
-   el.name==="g-recaptcha-response" && /^g-recaptcha-response(?:-\d+)?$/.test(el.id) &&
-   !el.getClientRects().length;
- const emptySearch=(el:Element)=>el instanceof HTMLInputElement && redditThread() &&
-   el.name==="q" && !el.value && !el.defaultValue && el.closest("reddit-search-large");
+ // Classify site-managed controls by behavior, regardless of the hostname.
+ const userEdited=new WeakSet<Field>();
+ const challenge=(el:Field)=>["g-recaptcha-response","h-captcha-response","cf-turnstile-response"].includes(el.name);
+ function backgroundField(el:Element) {
+   if(!(el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement))return false;
+   if(el instanceof HTMLInputElement && !["hidden","text","search","url","email","tel"].includes(el.type))return false;
+   if(!el.value && !el.defaultValue)return true;
+   if(userEdited.has(el))return false;
+   return challenge(el) || el.hidden || el.readOnly || el.matches(":disabled") || !el.getClientRects().length;
+ }
  // Late injection sees preferences already applied without an observed edit.
  const isAppearance=(el:HTMLInputElement)=>el.type==="radio" && (
    (el.name.startsWith("skin-client-pref-") && /(^|\.)wikipedia\.org$/.test(location.hostname)) ||
@@ -24,7 +26,8 @@
  );
  const note = (event: Event) => {
    const el = event.composedPath()[0];
-   if(!event.isTrusted && el instanceof Element && (challenge(el)||emptySearch(el)))return;
+   if(event.isTrusted && (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement))userEdited.add(el);
+   if(!event.isTrusted && el instanceof Element && backgroundField(el))return;
    const preference=el instanceof HTMLInputElement && isAppearance(el);
    // Sites dispatch synthetic changes to initialize appearance and player controls.
    if(!event.isTrusted && el instanceof HTMLInputElement && (sawInitialLoad || preference) &&
@@ -38,7 +41,7 @@
  document.addEventListener("reset", () => { if (edited.size) uncertain = true; },true);
  const fields = () => Array.from(document.querySelectorAll<Field>("input,textarea"));
  function eligible(el:Field) {
-   if (el.name==="g-recaptcha-response") return false;
+   if (challenge(el)) return false;
    if (!(el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement && el.type==="text")) return false;
    if (el.hidden || !el.getClientRects().length || el.disabled || el.readOnly || el.matches(":disabled") || !el.isConnected) return false;
    if (el.closest('[autocomplete="off" i]') || el.autocomplete && el.autocomplete!=="on") return false;
@@ -63,8 +66,10 @@
    const all = fields();
    const changes = new Set(edited);
    for (const el of all) {
-     if(changes.has(el) && emptySearch(el))changes.delete(el);
-     if(challenge(el))continue;
+     if(backgroundField(el)){
+       changes.delete(el);
+       continue;
+     }
      if (el instanceof HTMLInputElement && ["hidden","submit","reset","image","button","range","color"].includes(el.type)) continue;
      if (el instanceof HTMLInputElement && ["checkbox","radio"].includes(el.type)) {
        // During late injection preserve potential edits made before our listeners.
@@ -81,7 +86,12 @@
      if(!item.isConnected)return block("Edited field removed");
      if(item instanceof HTMLElement && item.isContentEditable)return block("Rich text edit");
      if(!all.includes(el))return block("Custom control edit");
-     if(!eligible(el))return block(el instanceof HTMLInputElement?"Unsupported "+el.type+" input":"Protected textarea");
+     if(!eligible(el)){
+       if(el instanceof HTMLInputElement)return block("Unsupported "+el.type+" input");
+       if(el.hidden || !el.getClientRects().length)return block("Hidden textarea changed");
+       if(el.readOnly || el.matches(":disabled"))return block("Read-only textarea changed");
+       return block(userEdited.has(el)?"Unsaved textarea edit":"Textarea value changed");
+     }
      if(el.defaultValue!=="")return block("Pre-filled field edit");
      if(!(el.name || el.id) || all.filter(f=>key(f)===key(el)).length!==1)return block("Unidentified field edit");
      size+=el.value.length;

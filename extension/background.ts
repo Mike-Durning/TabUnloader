@@ -28,7 +28,9 @@ async function inspect(id:number) {
  return results;
 }
 
-async function attempt(id:number,c:Clock,p:Policy,config:Settings){
+// A switch change invalidates ongoing inspections even if quickly switched back on.
+let switchRevision=0;
+async function attempt(id:number,c:Clock,p:Policy,config:Settings,revision:number){
  const key="draft:"+id;
  const tab=await api.tabs.get(id);
  const skip=reason(tab,config);
@@ -55,6 +57,7 @@ async function attempt(id:number,c:Clock,p:Policy,config:Settings){
      await store.set({["position:"+id]:top.position});
      if(activated.has(id)||navigating.has(id))return "Activity detected";
    }
+   if(revision!==switchRevision)return "Settings changed";
    await api.tabs.discard(id);
    confirmed=(await api.tabs.get(id)).discarded;
    if(!confirmed)return "Unload declined";
@@ -89,12 +92,19 @@ function enqueue(fn:()=>Promise<void>){
  work=work.then(fn).catch(()=>console.warn("Tab Unloader skipped an operation safely."));
 }
 async function reconcile(reset:number[]=[],due=false,wake?:number){
+ const revision=switchRevision;
  const p=await policy,config=await settings();
+ if(!config.enabled){
+   await api.alarms.clear(alarm);
+   await store.remove("clocks");
+   return;
+ }
  const clocks:Clocks=await read("clocks")||{};
  for(const id of reset)delete clocks[id];
  const next:Clocks={};
  let deadline=Infinity;
  for(const t of await api.tabs.query({})){
+   if(revision!==switchRevision)return;
    const id=t.id,host=hostname(t.url);
    if(!host||t.discarded||t.incognito||navigating.has(id)||!p.can_time(+(t.status==="complete"),+t.active))continue;
    const limit=p.timeout(config.minutes,rule(config,host),+t.pinned,+config.protect);
@@ -105,7 +115,7 @@ async function reconcile(reset:number[]=[],due=false,wake?:number){
    if(id===wake)c.waiting=false;
    next[id]=c;
    if((due||id===wake)&&wait===0){
-     try{c.why=await attempt(id,c,p,config)}catch(error){c.why=error instanceof InspectionBlocked?error.message:"Unload check failed"}
+     try{c.why=await attempt(id,c,p,config,revision)}catch(error){c.why=error instanceof InspectionBlocked?error.message:"Unload check failed"}
      c.waiting=true;
    }
    if(wait>=0&&!c.waiting)deadline=Math.min(deadline,c.since+limit);
@@ -176,7 +186,14 @@ api.tabs.onUpdated.addListener((id:number,change:any,t:any)=>{
    }
  });
 });
-api.storage.local.onChanged.addListener(()=>enqueue(()=>reconcile()));
+api.storage.local.onChanged.addListener((changes:any)=>{
+ const switched=changes.enabled && changes.enabled.oldValue!==changes.enabled.newValue;
+ if(switched)switchRevision++;
+ enqueue(async()=>{
+   if(switched)await store.remove("clocks");
+   await reconcile();
+ });
+});
 api.alarms.onAlarm.addListener((a:any)=>{if(a.name===alarm)enqueue(()=>reconcile([],true));});
 api.runtime.onStartup.addListener(()=>enqueue(()=>reconcile()));
 api.runtime.onInstalled.addListener(()=>enqueue(async()=>{

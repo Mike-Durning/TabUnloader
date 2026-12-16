@@ -1,2 +1,10 @@
 <!doctype html><meta charset="utf-8"><title>Idle test</title>
 <h1>Tab Unloader test</h1><textarea id="draft"></textarea><input type="text" name="title"><a href="/active" target="_blank">Switch</a>
+<textarea hidden name="mirror"></textarea><textarea name="g-recaptcha-response"></textarea>
+<textarea hidden id="blank"></textarea><input type="search" name="q">
+<script>
+for(const el of document.querySelectorAll('[name=mirror],[name=g-recaptcha-response],#blank,[name=q]')){
+ if(el.tagName==="TEXTAREA" && !el.id)el.value="fixture";
+ el.dispatchEvent(new Event("input",{bubbles:true}));
+}
+</script>
