@@ -1,0 +1,1 @@
+Tab Unloader follows ARCHITECTURE.md and the inherited project rules. Use Cargo, Oxc and TypeScript. Never ship test bootstrap code or log drafts. Run cargo test --workspace and xtask package after changes.

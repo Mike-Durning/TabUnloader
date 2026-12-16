@@ -1,0 +1,9 @@
+{
+  "name": "local.tab_unloader",
+  "description": "Return a single Firefox private RAM sample in bytes",
+  "type": "stdio",
+  "path": "C:\\path\\to\\TabUnloader\\target\\release\\tab-memory.exe",
+  "allowed_extensions": [
+    "tab-unloader@local.invalid"
+  ]
+}

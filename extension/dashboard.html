@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tab Unloader</title><link rel="stylesheet" href="style.css"><body class="dashboard"><main>
+<header><div><small>TAB UNLOADER</small><h1>Tab activity</h1></div><button id="refresh">Refresh</button></header>
+<div class="metrics"><section>Open tabs<strong id="open">—</strong></section><section>Unloaded now<strong id="asleep">—</strong></section><section>Session unloads<strong id="count">—</strong></section><section>Net RAM drop<strong id="delta">—</strong></section></div>
+<div class="grid"><section><h2>Defaults</h2><section class="controls"><label>Default idle time <span><input id="minutes" type="number" min="1" max="1440" required value="5"> min</span></label>
+<label>Protect pinned tabs <input id="protect" type="checkbox" role="switch"></label></section>
+<label>Measure Firefox RAM <input type="checkbox" role="switch" id="measure"></label>
+<p id="hostStatus"></p></section>
+<section><h2>Site rules</h2><form id="editor"><input aria-label="Hostname" id="host" placeholder="example.com" required>
+<select id="mode" aria-label="Rule"><option value="-1">Never unload</option><option value="1">Fast · 1 min</option><option value="custom">Custom minutes</option><option value="0">Use default</option></select>
+<input id="custom" type="number" min="1" max="1440" value="10" required hidden disabled aria-label="Custom minutes">
+<button>Save</button></form><p>Exact hostnames only. Media and draft protections still apply.</p><div id="rules"></div></section></div>
+<div id="feedback"></div>
+<header><h2>All windows</h2><input type="search" id="filter" placeholder="Find a tab" aria-label="Find a tab"></header>
+<div class="scroll"><table><thead><tr><th>Tab</th><th>State</th><th>Rule</th><th>Next check</th><th>Last RAM drop</th></tr></thead><tbody id="tabs"></tbody></table></div>
+<h2>Recent unloads</h2><p id="coverage"></p>
+<p>Each row measures all Firefox processes just before and about one second after an automatic unload. Positive values indicate a drop. Other activity can affect the result. The net figure sums measured changes this session.</p>
+<div class="scroll"><table><thead><tr><th>Site</th><th>Time</th><th>Before</th><th>After</th><th>Drop</th></tr></thead><tbody id="events"></tbody></table></div>
+</main><p id="notice" role="status"></p><script src="rules.js"></script><script src="settings.js"></script><script src="dashboard.js"></script></body></html>

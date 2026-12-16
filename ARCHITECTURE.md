@@ -1,0 +1,8 @@
+# Tab Unloader
+The Rust policy owns deadlines, timer precedence and the save/discard decision. Its numeric Wasm exports have no browser dependencies. Firefox loads one instance per background page. The TypeScript adapter serializes browser events, reconciles clocks and schedules one nearest-deadline alarm. Loading and activation invalidate clocks. Blocked clocks are parked until a protection event and excluded from the alarm minimum. Frame listeners notify the background on media state changes. YouTube watch positions stay in session storage keyed by tab and checked against the top frame video ID. Matching seek acknowledgments and tab closure clear positions. Due tabs are visited in sequence so memory samples do not overlap.
+
+Settings are in storage.local. The popup, dashboard and menu use the shared settings contract. The background owns session clocks and observations. Frames track edit identities and revisions locally. Inspection occurs at eligibility time. A snapshot must be read back and the page rechecked before discard. The session backup is tied to the tab, URL and original document nonce. On returning to a newly loaded document, recovery checks targets before applying text. A failed restore retains a copy for manual review. The popup can explicitly forget it. Closing the tab clears its draft.
+
+The optional Windows process receives only a sample request and reports aggregate private working set bytes. No page identifiers leave Firefox. Recent rows are capped at 100. Session totals include all paired samples, with negative changes retained. An unavailable sample is never counted as zero.
+
+The Cargo build compiles policy and transpiles TypeScript, then packages a fixed asset list. Only the smoke target includes fixture automation.

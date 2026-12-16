@@ -1,0 +1,7 @@
+/target/
+/dist/
+/.local/
+/crates/memory/local.tab_unloader.json
+*.xpi
+*.log
+.env*

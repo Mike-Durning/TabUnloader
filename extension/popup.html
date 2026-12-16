@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tab Unloader</title><link rel="stylesheet" href="style.css"><body class="popup"><h1>Tab Unloader</h1><p id="state">Checking tab…</p>
+<div hidden id="actions"><button id="restore">Restore draft</button> <button id="forget">Forget copy</button>
+<details><summary>View saved text</summary><textarea readonly></textarea></details></div>
+<section class="controls"><label>Default idle time <span><input id="minutes" type="number" min="1" max="1440" required value="5"> min</span></label>
+<label>Protect pinned tabs <input id="protect" type="checkbox" role="switch"></label></section><button class="link" id="site"></button><button id="dashboard">Open dashboard →</button><p id="notice" role="status"></p><script src="rules.js"></script><script src="settings.js"></script><script src="popup.js"></script></body></html>

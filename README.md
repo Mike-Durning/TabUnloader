@@ -1,0 +1,41 @@
+# Tab Unloader 0.3.0
+
+Firefox desktop 140+ • Rust/Wasm policy • TypeScript with Oxc • No Node or npm
+
+## Try the extension
+
+Save any important drafts before replacing or reloading an extension. In Nightly, open about:debugging#/runtime/this-firefox and load dist/TabUnloader-0.3.0.xpi as a temporary add-on. Remove an older temporary version first if present. Temporary installation ends at browser shutdown.
+
+Open the toolbar popup for a 1–1440 minute timer and pinned tab protection (off initially). The selected tab of each window stays loaded. Open the dashboard to review tab states and edit exact hostnames. Choosing Use default removes a rule. Never unload exempts a site, Fast sets a minute, and Custom sets a site-specific duration. The tab menu offers shortcuts. Native manual unload bypasses our snapshot and measurement steps.
+
+Normal automatic unloading checks HTTP(S) pages, including accessible frames, at the deadline. The timer begins only once both inactive and fully loaded. Activation, navigation and reloading cancel elapsed time. Protected or uncertain tabs show “Awaiting event” without a retry timer. Media pause/end, audible or sharing changes, exiting picture-in-picture and forgetting a draft can trigger a new check. If Firefox cannot report a relevant event, the tab may remain loaded until you revisit it. Audio, detected playback, sharing and unsupported edits prevent unloading. Cross-origin or restricted content may keep pages loaded.
+
+## YouTube
+
+On supported YouTube watch pages, the extension saves the video ID and playback time in session memory before automatic unload. On a matching reload it seeks to the saved time, or zero for a finished video. It never calls play or changes the clipboard. Site autoplay preferences still apply. Ads and live streams are skipped. This relies on YouTube’s current player markup and is best effort.
+
+## Drafts
+
+On edit, page scripts mark the changed element. Eligible named or identified plain text fields and text areas with empty defaults can be copied at the deadline (up to 32 fields and 32,768 UTF-16 units). Filters for sensitive fields are heuristic. Pin and protect important pages or exempt their host. Do not rely on this for critical drafts.
+
+The extension attempts one automatic restore on return to a reloaded tab at the same URL. It checks field identities and avoids conflicting text. Pages may react to restored input. It never calls submit. If automatic recovery fails, inspect the EDIT badge and popup. Text, field identifiers and the exact URL are held in session storage. Closing the tab, removing the extension or exiting Firefox loses the backup. Private browsing is excluded.
+
+## Optional Windows RAM measurement
+
+The helper reads the sum of private working sets for all firefox.exe processes, across profiles. It accepts only a fixed sample request. No URLs, titles or text are passed. A missing or incomplete sample yields no measurement. The before sample follows eligibility checks. The after sample is about one second after confirmed discard. Positive differences mean a drop, negative differences an increase. Session net is the signed sum of paired events, not current free memory. The table retains the latest 100 events.
+
+Build with cargo build --release -p tab-memory. Copy crates/memory/local.tab_unloader.example.json to crates/memory/local.tab_unloader.json and set its path to your own executable. Firefox discovers the helper using the default string value of HKCU\Software\Mozilla\NativeMessagingHosts\local.tab_unloader pointing at the absolute path of crates\memory\local.tab_unloader.json. The dashboard switch checks availability. Registration is optional and separate from installation.
+
+## Development
+
+- cargo test --workspace
+- cargo run -p xtask -- package
+- cargo run -p xtask -- verify
+
+Install the wasm32-unknown-unknown target first. Rust dependencies are locked. The build transpiles TS without a TypeScript type check. See ARCHITECTURE.md for state ownership.
+
+For disposable testing only, run cargo run -p xtask --bin fixture and open exactly four tabs at http://127.0.0.1:18362 with paths /draft, /protected, /plain and /active. Type synthetic text into the first two textareas. Build with cargo run -p xtask -- smoke and temporarily load .local/test-only.xpi. It opens the dashboard, pins /plain, enables pinned protection, tests site overrides and reports outcomes on a loopback result tab after 72 seconds. A synthetic backup keeps /active parked until the test clears it. Expect parked=true, /plain awake, /protected blocked, /active unloaded and /draft unloaded-saved. Return to /draft and verify its text. Never load this test build in a personal profile.
+
+## License
+
+Mozilla Public License 2.0. See LICENSE.
