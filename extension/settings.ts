@@ -5,7 +5,7 @@ enabled.onchange=async()=>{
  enabled.disabled=true;
  try{
    await browser.storage.local.set({enabled:value});
-   notice(value?"Automatic unloading enabled. Timers restarted.":"Automatic unloading disabled for all windows.");
+   notice(value?"Automatic unloading enabled. Timers restarted.":"Tab monitoring and recovery paused.");
  }catch{
    notice("Could not save automatic unloading.");
  }finally{await sync()}
@@ -18,6 +18,8 @@ async function sync(){
  const c=await settings();
  if(document.activeElement!==minutes)minutes.value=String(c.minutes);
  protect.checked=c.protect;
+ const favicon=document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+ if(favicon)favicon.href=c.enabled?"moon.svg":"paused.svg";
  enabled.checked=c.enabled;
  enabled.disabled=false;
  enabled.dispatchEvent(new Event("synced"));

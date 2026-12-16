@@ -2,7 +2,27 @@
 (() => {
  const scope = globalThis as any;
  if (scope.__tabUnloader) return;
- scope.__tabUnloader = true;
+ const lifetime=new AbortController();
+ const {signal}=lifetime;
+ scope.__tabUnloader=lifetime;
+ const stop=()=>{
+   lifetime.abort();
+   edited.clear();
+   browser.runtime.onMessage.removeListener(onMessage);
+   browser.storage.onChanged.removeListener(onSettings);
+   delete scope.__tabUnloader;
+   delete scope.__tabPosition;
+ };
+ const onSettings=(changes:any,area:string)=>{
+   if(area==="local"&&changes.enabled?.newValue===false)stop();
+ };
+ browser.storage.onChanged.addListener(onSettings);
+ // Cover a registration racing with pause, including a restored page from history.
+ const checkEnabled=()=>browser.storage.local.get({enabled:true}).then(({enabled}:any)=>{
+   if(!enabled&&!signal.aborted)stop();
+ });
+ void checkEnabled();
+ window.addEventListener("pageshow",e=>{if(e.persisted)void checkEnabled()},{signal});
  type Field = HTMLInputElement | HTMLTextAreaElement;
  const sawInitialLoad = document.readyState==="loading";
  const edited = new Set<Element>();
@@ -37,8 +57,8 @@
    edited.add(el);
    revision++;
  };
- for (const name of ["input","change"]) document.addEventListener(name,note,true);
- document.addEventListener("reset", () => { if (edited.size) uncertain = true; },true);
+ for (const name of ["input","change"]) document.addEventListener(name,note,{capture:true,signal});
+ document.addEventListener("reset", () => { if (edited.size) uncertain = true; },{capture:true,signal});
  const fields = () => Array.from(document.querySelectorAll<Field>("input,textarea"));
  function eligible(el:Field) {
    if (challenge(el)) return false;
@@ -115,95 +135,16 @@
      if(el.value!==msg.draft[i].value)return false;
      el.dispatchEvent(new Event("input",{bubbles:true}));
    }
-   await new Promise(resolve=>setTimeout(resolve,150));
+   // Let page input handlers finish their queued DOM updates before acknowledging.
+   await Promise.resolve();
+   if(signal.aborted)return false;
    return targets.every((el:Field,i:number)=>el.isConnected && el.value===msg.draft[i].value);
  }
- browser.runtime.onMessage.addListener((msg:any,sender:any)=>{
+ function onMessage(msg:any,sender:any){
    if(sender.id!==browser.runtime.id) return;
    if(msg.kind==="ready") return Promise.resolve(nonce);
    if(msg.kind==="inspect") return Promise.resolve(inspect());
    if(msg.kind==="restore") return Promise.resolve(restore(msg));
- });
-})();
-
-// Listen once per frame. Send only state transitions, never timeupdate events.
-(() => {
- const scope = globalThis as any;
- if(scope.__tabMedia) return;
- scope.__tabMedia=true;
- const send=(kind:string,extra={})=>browser.runtime.sendMessage({kind,...extra}).catch(()=>undefined);
- const wake=()=>{if(document.hidden)void send("protectionChanged");};
- if(window!==top)window.addEventListener("load",wake,{once:true});
- for(const event of ["pause","ended","emptied","leavepictureinpicture","seeked","loadedmetadata","reset","submit","change"])
-   document.addEventListener(event,wake,true);
- if(window!==top || !["www.youtube.com","youtube.com","m.youtube.com"].includes(location.hostname)) return;
- const id=()=>location.pathname==="/watch" ? new URL(location.href).searchParams.get("v") : null;
- const player=()=>document.querySelector("#movie_player");
- const main=()=>player()?.querySelector<HTMLVideoElement>("video.html5-main-video");
- const ad=()=>player()?.matches(".ad-showing,.ad-interrupting");
- const live=()=>player()?.classList.contains("ytp-live") || player()?.querySelector(".ytp-live-badge-is-live");
- scope.__tabPosition=()=>{
-   const video=id(), v=main();
-   if(!video)return null;
-   if(ad())return "YouTube ad";
-   if(live())return "YouTube live stream";
-   // A missing player or unknown duration is not playback. Keep a known seek target.
-   if(!v || !Number.isFinite(v.currentTime) || (v.readyState===0 && v.currentTime===0))return null;
-   if(!v.paused && !v.ended && v.readyState>=1)return "Video playing";
-   return {video,seconds:v.currentTime,finished:v.ended};
- };
- let saved:{video:string,seconds:number}|undefined;
- let settle:number|undefined;
- function resume(){
-   const v=main();
-   if(!saved || !v || ad() || live() || saved.video!==id() ||
-      v.readyState<1 || !Number.isFinite(v.duration) || saved.seconds>=v.duration)return;
-   if(document.readyState!=="complete" || settle!==undefined)return;
-   // YouTube applies its own URL seek after metadata. Let the first seek settle.
-   settle=window.setTimeout(applyPosition,400);
  }
- function applyPosition(){
-   settle=undefined;
-   const v=main();
-   if(!saved || !v || ad() || live() || saved.video!==id() || v.readyState<1 ||
-      !Number.isFinite(v.duration) || saved.seconds>=v.duration)return;
-   // Never restart playback or unpause the player here.
-   const target=saved;
-   const before=location.href;
-   const after=watchTimestamp(before,target.video,target.seconds);
-   v.currentTime=target.seconds;
-   saved=undefined;
-   if(before!==after && location.href===before){
-     try{
-       history.replaceState(history.state,"",after);
-       if(location.href===after)void send("timestampChanged",{video:target.video,before,after});
-     }catch{console.warn("Tab Unloader could not update the video URL.")}
-   }
-   // A delayed initial seek can override the first assignment, particularly at zero.
-   // Stop on interaction or playback. Never follow a user into another video.
-   const guard=new AbortController();
-   const stop=()=>guard.abort();
-   for(const event of ["pointerdown","keydown","wheel","touchstart"])
-     window.addEventListener(event,stop,{capture:true,signal:guard.signal});
-   v.addEventListener("play",stop,{signal:guard.signal});
-   const verify=()=>{
-     if(guard.signal.aborted||id()!==target.video||main()!==v||ad()||live()||!v.paused)return;
-     if(Math.abs(v.currentTime-target.seconds)>0.75)v.currentTime=target.seconds;
-     if(location.href===before && after!==before){
-       try{history.replaceState(history.state,"",after)}catch{/* keep the player position */}
-     }
-   };
-   window.setTimeout(verify,650);
-   window.setTimeout(()=>{verify();stop()},2000);
-   void send("positionApplied",{video:target.video});
- }
- window.addEventListener("load",resume,{once:true});
- for(const event of ["loadedmetadata","canplay","playing","seeked","yt-navigate-finish"])
-   document.addEventListener(event,resume,true);
- const video=id();
- if(video)void send("positionRequest",{video}).then(position=>{
-   if(!position || position.video!==id())return;
-   saved=position;
-   resume();
- });
+ browser.runtime.onMessage.addListener(onMessage);
 })();

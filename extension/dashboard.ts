@@ -41,9 +41,40 @@ function mib(n:number|null|undefined){
 }
 function drop(e:any){return e?.after==null?"—":mib(e.before-e.after)}
 let revision=0;
+let visibleTabs:Map<number,any>|undefined;
+function tabChanged(id:number,_change:any,t:any){
+ visibleTabs?.set(id,t);
+ refresh();
+}
+function tabAdded(t:any){tabChanged(t.id,{},t)}
+function tabRemoved(id:number){visibleTabs?.delete(id);refresh()}
+function selected({tabId,previousTabId}:any){
+ for(const id of [previousTabId,tabId]){
+   const t=visibleTabs?.get(id);
+   if(t)t.active=id===tabId;
+ }
+ refresh();
+}
+function watchTabs(on:boolean){
+ for(const [event,listener] of [[browser.tabs.onUpdated,tabChanged],[browser.tabs.onCreated,tabAdded],
+   [browser.tabs.onRemoved,tabRemoved],[browser.tabs.onActivated,selected]]){
+   if(!on)event.removeListener(listener);
+   else if(!event.hasListener(listener))event.addListener(listener);
+ }
+ if(!on)visibleTabs=undefined;
+}
 async function render(){
  const current=++revision;
- const [config,tabs,data]=await Promise.all([settings(),browser.tabs.query({}),browser.storage.session.get(["clocks","total","events"])]);
+ const config=await settings();
+ if(current!==revision)return;
+ watchTabs(config.enabled&&!document.hidden);
+ if(config.enabled&&!document.hidden&&!visibleTabs){
+   const initial=await browser.tabs.query({});
+   if(current!==revision)return;
+   visibleTabs=new Map(initial.map((t:any)=>[t.id,t]));
+ }
+ const tabs=Array.from(visibleTabs?.values()||[]);
+ const data=await browser.storage.session.get(["clocks","total","events"]);
  if(current!==revision)return;
  meter.checked=config.measure;
  by("hostStatus").textContent=config.measure?"Firefox-wide estimate about 1 second after unloading. Missing samples or an unavailable Windows helper appear as —.":"Optional. Requires the local Windows helper.";
@@ -61,6 +92,10 @@ async function render(){
    button.onclick=()=>edit(host,value);
    line.append(host+" · "+ruleName(value),button);by("rules").append(line);
  }
+ if(!config.enabled){
+   by("open").textContent=by("asleep").textContent="—";
+   row("tabs",["Tab monitoring is off.","Paused","—","—","—"]);
+ }
  for(const t of all){
    const h=hostname(t.url),title="W"+t.windowId+" · "+(t.pinned?"Pinned · ":"")+(t.title||h||"Untitled");
    if(!(title+" "+h).toLowerCase().includes(field("filter").value.toLowerCase()))continue;
@@ -71,7 +106,7 @@ async function render(){
  for(const e of events)row("events",[e.host,new Date(e.time).toLocaleTimeString(),mib(e.before),mib(e.after),drop(e)]);
  if(!events.length)row("events",["No automatic unloads yet.","","","",""]);
 }
-by("refresh").onclick=render;
+by("refresh").onclick=()=>{visibleTabs=undefined;void render()};
 field("filter").oninput=render;
 let refreshTimer:number;
 function refresh(){
@@ -79,8 +114,14 @@ function refresh(){
  clearTimeout(refreshTimer);refreshTimer=window.setTimeout(render,120);
 }
 browser.storage.onChanged.addListener(refresh);
-browser.tabs.onUpdated.addListener(refresh,{properties:["discarded","title","pinned","audible"]});
-document.addEventListener("visibilitychange",refresh);
+function resetView(){
+ clearTimeout(refreshTimer);
+ revision++;
+ watchTabs(false);
+ if(!document.hidden)void render();
+}
+browser.storage.local.onChanged.addListener((changes:any)=>{if(changes.enabled)resetView()});
+document.addEventListener("visibilitychange",resetView);
 void render();
 if(location.hash)void settings().then(c=>{
  const host=decodeURIComponent(location.hash.slice(1));edit(host,rule(c,host));

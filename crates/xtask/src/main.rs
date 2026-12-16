@@ -14,7 +14,12 @@ use std::{
     process::Command,
 };
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
-const FILES: [&str; 15] = [
+const FILES: [&str; 20] = [
+    "scheduler.js",
+    "monitor.js",
+    "media.js",
+    "moon.svg",
+    "paused.svg",
     "timestamp.js",
     "rules.js",
     "menus.js",
@@ -96,12 +101,22 @@ fn main() -> std::io::Result<()> {
             "target/wasm32-unknown-unknown/release/tab_policy.wasm",
             format!("{dir}/tab_policy.wasm"),
         )?;
-        for name in ["manifest.json", "popup.html", "style.css", "dashboard.html"] {
+        for name in [
+            "manifest.json",
+            "popup.html",
+            "style.css",
+            "dashboard.html",
+            "moon.svg",
+            "paused.svg",
+        ] {
             fs::copy(format!("extension/{name}"), format!("{dir}/{name}"))?;
         }
         for name in [
             "timestamp",
             "background",
+            "scheduler",
+            "monitor",
+            "media",
             "activity",
             "popup",
             "rules",

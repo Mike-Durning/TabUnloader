@@ -13,8 +13,11 @@ Use a disposable Firefox profile with the release XPI, a one-minute default and 
 | Type in a visible textarea and then hide it | Hidden textarea changed, stays loaded |
 | Type into a challenge textarea in a fixture and hide it | Trusted edit keeps the tab loaded |
 | On a non-Reddit page script-fill hidden and read-only textareas, trigger input on a blank search box and set a CAPTCHA response | Unloads without saving those controls |
-| Switch off in the popup with pending timers, restart and check the dashboard | Disabled across windows, no scheduled checks, saved drafts still available |
-| Switch on in the dashboard | Popup reflects enabled and timers start from zero |
+| Switch off in the popup with pending timers, restart and check the dashboard | Paused across windows, gray icon, no scheduled checks or frame listeners. Session backups expire on browser exit |
+| Switch on in the dashboard | Popup reflects enabled, mint icon returns and timers start from zero |
+| Open and navigate local pages while paused, then re-enable and repeat twice | No frame responds to ready while paused. Exactly one registration after each resume |
+| Reopen a saved draft while paused in the same session | Recovery waits until re-enabled, conflicting edits remain untouched |
+| Disable in 0.4.2, install 0.4.3 over it and restart | Paused state persists. No content registration or unload alarm |
 | TV Tropes with empty child frames | Inspected frames permit unloading |
 | Pause a YouTube watch page and seek to the midpoint | Unloads and returns to that position without starting playback |
 | Leave a watch page without player metadata | Missing metadata by itself does not block unloading |
@@ -24,6 +27,21 @@ Use a disposable Firefox profile with the release XPI, a one-minute default and 
 | Private or inaccessible document | Skip without discarding edits |
 
 Record the specific dashboard reason when a tab stays loaded. Native manual discards bypass these checks. Do not save website contents or browser profiles in the repository.
+
+## Background activity comparison
+
+On December 16, 2026, disposable headless Firefox Nightly profiles ran 0.4.2 and 0.4.3 with 10, 50 and 100 total tabs. Each profile contained a dashboard and blank tabs. Local test copies counted queue submissions, background tabs.query calls and background tabs.get calls. After setup, measure one second idle, then toggle one blank tab's pinned state ten times and allow 1.2 seconds to settle. Repeat while paused. Do not include counters in a release.
+
+Each tab count produced the same result. Both versions recorded zero operations in the idle sample.
+
+| Version and switch | Queued jobs | All-tab queries | Individual reads |
+| --- | ---: | ---: | ---: |
+| 0.4.2 on | 10 | 10 | 0 |
+| 0.4.3 on | 10 | 0 | 10 |
+| 0.4.2 off | 10 | 0 | 0 |
+| 0.4.3 off | 0 | 0 | 0 |
+
+These counts cover the background scheduler during this workload. They exclude dashboard rendering and do not measure CPU or memory use.
 
 ## YouTube share URLs
 

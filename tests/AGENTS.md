@@ -1,1 +1,1 @@
-Inherits ../AGENTS.md. Use nightly.ts and dashboard.ts only in the four-tab disposable fixture profile. Check both the parked state with no scheduler alarm and the post-release discard.
+Inherits ../AGENTS.md. Use nightly.ts and dashboard.ts only in the four-tab disposable fixture profile. The switch fixture checks frame detachment, dashboard state and registration count before restarting timers. Check both the parked state with no scheduler alarm and the post-release discard.

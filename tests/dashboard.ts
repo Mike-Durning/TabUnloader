@@ -16,11 +16,15 @@ void (async()=>{
  await pause();
  const off=!(await settings()).enabled && !(await browser.alarms.get("tab-unloader")) &&
    !(await browser.storage.session.get("clocks")).clocks;
+ const draft=tabs.find(t=>t.url==="http://127.0.0.1:18362/draft");
+ const ready=()=>browser.tabs.sendMessage(draft.id,{kind:"ready"},{frameId:0}).catch(()=>null);
+ status.push("detached="+(!await ready() && !(await browser.scripting.getRegisteredContentScripts()).length &&
+   by("tabs").textContent.includes("Paused")));
  const restart=Date.now();
  enabled.click();
  await pause();
  const clocks=(await browser.storage.session.get("clocks")).clocks||{};
- status.push("switch="+(off && (await settings()).enabled && !!await browser.alarms.get("tab-unloader") &&
+ status.push("switch="+(off && !!await ready() && (await settings()).enabled && !!await browser.alarms.get("tab-unloader") &&
    Object.values(clocks).length>0 && Object.values(clocks).every((c:any)=>c.since>=restart)));
  if(!protect.checked)protect.click();
  await pause();
