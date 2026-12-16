@@ -1,7 +1,8 @@
 // For the disposable localhost fixture profile only. No page text is reported.
 browser.runtime.onInstalled.addListener(async()=>{
- const tabs=(await browser.tabs.query({})).filter(t=>!t.url?.startsWith(browser.runtime.getURL("dashboard.html")));
- if(tabs.length!==4||tabs.some(t=>!t.url.startsWith("http://127.0.0.1:18362/")))return;
+ await new Promise(resolve=>setTimeout(resolve,250));
+ const tabs=(await browser.tabs.query({})).filter(t=>t.url?.startsWith("http://127.0.0.1:18362/"));
+ if(tabs.length!==4 || !["draft","protected","plain","active"].every(name=>tabs.some(t=>t.url==="http://127.0.0.1:18362/"+name)))return;
  await browser.storage.local.remove(["minutes","protect"]);
  await browser.tabs.update(tabs.find(t=>t.url.endsWith("/plain")).id,{pinned:true});
 
